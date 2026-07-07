@@ -32,6 +32,20 @@ class CreateTenantAdmin extends Command
         $email    = $this->argument('email');
         $password = $this->option('password') ?: \Illuminate\Support\Str::random(12);
 
+        // --- 1. Sinkronisasi ke Central Database ---
+        $centralUser = User::firstOrCreate(
+            ['email' => $email],
+            [
+                'name' => $name,
+                'password' => Hash::make($password),
+                'email_verified_at' => now(),
+            ]
+        );
+
+        // Attach tenant ke central user
+        $centralUser->tenants()->syncWithoutDetaching([$tenantId]);
+
+        // --- 2. Sinkronisasi ke Tenant Database ---
         tenancy()->initialize($tenant);
 
         try {

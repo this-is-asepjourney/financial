@@ -16,6 +16,16 @@ foreach (config('tenancy.central_domains', []) as $domain) {
         Route::get('/', function () {
             return view('welcome');
         })->name('central.welcome');
+
+        Route::middleware(['auth', 'verified'])->group(function () {
+            Route::get('/dashboard', [App\Http\Controllers\CentralDashboardController::class, 'index'])
+                ->name('central.dashboard');
+            
+            Route::get('/impersonate/{tenant}', [App\Http\Controllers\CentralDashboardController::class, 'impersonate'])
+                ->name('central.impersonate');
+        });
+
+        require base_path('routes/auth.php');
     });
 }
 

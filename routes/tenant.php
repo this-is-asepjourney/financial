@@ -30,6 +30,10 @@ Route::middleware([
             : redirect()->route('login');
     });
 
+    Route::get('/impersonate/{token}', function ($token) {
+        return \Stancl\Tenancy\Features\UserImpersonation::makeResponse($token);
+    })->name('impersonate');
+
     Route::middleware(['auth', 'verified'])->group(function () {
         // Dashboard
         Route::view('dashboard', 'dashboard')->name('dashboard');

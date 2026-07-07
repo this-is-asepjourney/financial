@@ -45,6 +45,31 @@ $invite = function () {
     ]);
     $user->assignRole($this->role);
 
+    // Sync to Central Database
+    $centralConnection = config('tenancy.database.central_connection');
+    
+    // Cek apakah user sudah ada di central
+    $existingCentralUser = \Illuminate\Support\Facades\DB::connection($centralConnection)->table('users')->where('email', $this->email)->first();
+    
+    $centralUserId = null;
+    if ($existingCentralUser) {
+        $centralUserId = $existingCentralUser->id;
+    } else {
+        $centralUserId = \Illuminate\Support\Facades\DB::connection($centralConnection)->table('users')->insertGetId([
+            'name' => $this->name,
+            'email' => $this->email,
+            'password' => Hash::make($password),
+            'email_verified_at' => now(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+    }
+
+    \Illuminate\Support\Facades\DB::connection($centralConnection)->table('tenant_user')->updateOrInsert(
+        ['tenant_id' => tenant('id'), 'user_id' => $centralUserId],
+        ['created_at' => now(), 'updated_at' => now()]
+    );
+
     $this->reset(['name', 'email', 'role', 'showInviteForm']);
     session()->flash('success', "Anggota {$user->name} berhasil ditambahkan. Password sementara: <strong>{$password}</strong>");
 };
